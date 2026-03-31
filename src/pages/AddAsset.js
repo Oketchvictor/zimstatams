@@ -1,382 +1,309 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, Form, Button, Row, Col, Alert } from 'react-bootstrap';
-import { FiSave, FiX, FiPlus } from 'react-icons/fi';
+import { useAppContext } from '../context/AppContext';
+import { FiSave, FiX } from 'react-icons/fi';
 import { toast } from 'react-toastify';
-import assetService from '../services/assetService';
 
 const AddAsset = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [categories, setCategories] = useState([]);
+  const { addAsset, categories, zimstatProvinces } = useAppContext();
   const [formData, setFormData] = useState({
-    category: '',
     name: '',
+    category: 'Tablet',
     serial: '',
     brand: '',
     model: '',
-    specs: '',
+    location: 'Harare',
     condition: 'Good',
-    location: '',
     value: '',
-    purchase_date: '',
-    warranty_expiry: '',
     status: 'stock'
   });
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
-    try {
-      const response = await assetService.getCategories();
-      setCategories(response.data);
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-      // Fallback categories
-      setCategories([
-        { id: 1, name: 'Tablet', code: 'TAB', prefix: 'SV-T' },
-        { id: 2, name: 'Laptop', code: 'LAP', prefix: 'SV-L' },
-        { id: 3, name: 'Furniture', code: 'FUR', prefix: 'SV-F' },
-        { id: 4, name: 'Vehicle', code: 'VEH', prefix: 'SV-V' },
-        { id: 5, name: 'AV Equipment', code: 'AV', prefix: 'SV-AV' },
-        { id: 6, name: 'Appliance', code: 'APP', prefix: 'SV-AP' },
-        { id: 7, name: 'Networking', code: 'NET', prefix: 'SV-NET' },
-        { id: 8, name: 'Other', code: 'OTH', prefix: 'SV-O' }
-      ]);
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    
-    if (!formData.name.trim() || !formData.location) {
-      toast.warn('Please fill in Asset Name and Location');
+    if (!formData.name || !formData.category || !formData.location) {
+      toast.warning('Please fill in all required fields');
       return;
     }
-
-    setLoading(true);
     
-    try {
-      const selectedCategory = categories.find(c => c.id === parseInt(formData.category));
-      const assetData = {
-        name: formData.name,
-        category: parseInt(formData.category),
-        serial: formData.serial,
-        brand: formData.brand,
-        model: formData.model,
-        specs: formData.specs,
-        condition: formData.condition,
-        location: formData.location,
-        status: formData.status,
-        value: formData.value ? parseFloat(formData.value) : null,
-        purchase_date: formData.purchase_date || null,
-        warranty_expiry: formData.warranty_expiry || null
-      };
-      
-      await assetService.createAsset(assetData);
-      toast.success('Asset created successfully!');
-      navigate('/');
-    } catch (error) {
-      console.error('Error creating asset:', error);
-      toast.error(error.response?.data?.message || 'Failed to create asset');
-    } finally {
-      setLoading(false);
-    }
+    const newAsset = {
+      ...formData,
+      id: Date.now(),
+      tag: `ZIM-${formData.category.substring(0,3).toUpperCase()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+      value: parseFloat(formData.value) || 0,
+      purchaseDate: new Date().toISOString().slice(0,10),
+      lat: -19.0154,
+      lng: 29.1549
+    };
+    
+    addAsset(newAsset);
+    toast.success(`Asset ${newAsset.name} added successfully`);
+    navigate('/');
   };
 
-  const locations = [
-    'Stores Room A',
-    'Stores Room B',
-    'Board Room A',
-    'Board Room B',
-    'CEO Office',
-    'Finance Dept.',
-    'ICT / Stores',
-    'HR & Admin Office',
-    'Staff Lounge',
-    'Server Room',
-    'Parking Bay A',
-    'Parking Bay B',
-    'Field / Offsite',
-    'Ghana — Accra',
-    'Zimbabwe — Harare',
-    'USA — Washington DC'
-  ];
+  // Styles
+  const pageContainerStyle = {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 'calc(100vh - 120px)',
+    padding: '20px'
+  };
 
-  const styles = {
-    pageHeader: {
-      marginBottom: '24px'
-    },
-    pageTitle: {
-      fontFamily: 'Syne, sans-serif',
-      fontSize: '24px',
-      fontWeight: 800,
-      background: 'linear-gradient(90deg, #D8EAF8 50%, #00E5A8)',
-      WebkitBackgroundClip: 'text',
-      WebkitTextFillColor: 'transparent',
-      backgroundClip: 'text',
-      margin: 0
-    },
-    pageSubtitle: {
-      color: '#6B8FAE',
-      fontSize: '12px',
-      marginTop: '3px'
-    },
-    card: {
-      background: '#0F1A2B',
-      border: '1px solid #1C2E44',
-      borderRadius: '14px'
-    },
-    cardBody: {
-      padding: '24px'
-    },
-    formLabel: {
-      fontSize: '11px',
-      textTransform: 'uppercase',
-      letterSpacing: '0.5px',
-      color: '#6B8FAE',
-      marginBottom: '6px',
-      fontWeight: 600,
-      display: 'block'
-    },
-    formControl: {
-      width: '100%',
-      background: '#162234',
-      border: '1px solid #1C2E44',
-      color: '#D8EAF8',
-      borderRadius: '8px',
-      padding: '10px 12px',
-      fontSize: '13px'
-    },
-    btnPrimary: {
-      background: 'linear-gradient(135deg, #00E5A8, #00C49A)',
-      color: '#07101F',
-      border: 'none',
-      padding: '10px 24px',
-      borderRadius: '8px',
-      fontWeight: 600,
-      fontSize: '13px',
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '8px',
-      cursor: 'pointer'
-    },
-    btnSecondary: {
-      background: '#162234',
-      color: '#D8EAF8',
-      border: '1px solid #243B54',
-      padding: '10px 24px',
-      borderRadius: '8px',
-      fontSize: '13px',
-      fontWeight: 500,
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '8px',
-      cursor: 'pointer'
-    }
+  const formContainerStyle = {
+    maxWidth: '650px',
+    width: '100%',
+    background: 'white',
+    borderRadius: '16px',
+    boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+    overflow: 'hidden'
+  };
+
+  const headerStyle = {
+    padding: '20px 24px',
+    borderBottom: '1px solid #e9ecef',
+    background: 'white'
+  };
+
+  const titleStyle = {
+    fontSize: '22px',
+    fontWeight: 'bold',
+    color: '#1E2A3A',
+    margin: 0
+  };
+
+  const subtitleStyle = {
+    fontSize: '13px',
+    color: '#6c757d',
+    marginTop: '4px'
+  };
+
+  const bodyStyle = {
+    padding: '24px'
+  };
+
+  const rowStyle = {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '16px',
+    marginBottom: '16px'
+  };
+
+  const fullWidthStyle = {
+    marginBottom: '16px'
+  };
+
+  const labelStyle = {
+    display: 'block',
+    marginBottom: '6px',
+    fontSize: '12px',
+    fontWeight: '500',
+    color: '#495057'
+  };
+
+  const requiredStarStyle = {
+    color: '#dc3545',
+    marginLeft: '4px'
+  };
+
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    fontSize: '14px',
+    outline: 'none',
+    transition: 'border-color 0.2s',
+    boxSizing: 'border-box'
+  };
+
+  const selectStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    fontSize: '14px',
+    backgroundColor: 'white',
+    cursor: 'pointer',
+    outline: 'none',
+    boxSizing: 'border-box'
+  };
+
+  const footerStyle = {
+    padding: '16px 24px',
+    borderTop: '1px solid #e9ecef',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '12px',
+    background: '#fafbfc'
+  };
+
+  const cancelButtonStyle = {
+    padding: '8px 20px',
+    background: 'white',
+    border: '1px solid #dee2e6',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: '500',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    transition: 'background 0.2s'
+  };
+
+  const submitButtonStyle = {
+    padding: '8px 20px',
+    background: '#006847',
+    color: 'white',
+    border: 'none',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: '500',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    transition: 'background 0.2s'
   };
 
   return (
-    <div>
-      <div style={styles.pageHeader}>
-        <h1 style={styles.pageTitle}>Add New Asset</h1>
-        <p style={styles.pageSubtitle}>Register a new asset in the management system</p>
-      </div>
+    <div style={pageContainerStyle}>
+      <div style={formContainerStyle}>
+        <div style={headerStyle}>
+          <h1 style={titleStyle}>Add New Asset</h1>
+          <p style={subtitleStyle}>Register a new asset in the ZIMSTAT system</p>
+        </div>
 
-      <Card style={styles.card}>
-        <Card.Body style={styles.cardBody}>
-          <Form onSubmit={handleSubmit}>
-            <Row>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Category *</Form.Label>
-                  <Form.Select
-                    name="category"
-                    value={formData.category}
-                    onChange={handleChange}
-                    style={styles.formControl}
-                    required
-                  >
-                    <option value="">Select Category</option>
-                    {categories.map(cat => (
-                      <option key={cat.id} value={cat.id}>{cat.name}</option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Asset Name *</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    placeholder="e.g., Dell XPS 15, iPad Pro"
-                    style={styles.formControl}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-
-            <Row>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Serial Number</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="serial"
-                    value={formData.serial}
-                    onChange={handleChange}
-                    placeholder="Manufacturer serial number"
-                    style={styles.formControl}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Brand / Make</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="brand"
-                    value={formData.brand}
-                    onChange={handleChange}
-                    placeholder="Apple, Dell, Samsung, etc."
-                    style={styles.formControl}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-
-            <Row>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Model / Specs</Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="model"
-                    value={formData.model}
-                    onChange={handleChange}
-                    placeholder="e.g., XPS 15 9530, iPad Pro 12.9"
-                    style={styles.formControl}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Condition</Form.Label>
-                  <Form.Select
-                    name="condition"
-                    value={formData.condition}
-                    onChange={handleChange}
-                    style={styles.formControl}
-                  >
-                    <option value="New">New</option>
-                    <option value="Excellent">Excellent</option>
-                    <option value="Good">Good</option>
-                    <option value="Fair">Fair</option>
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            <Row>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Location *</Form.Label>
-                  <Form.Select
-                    name="location"
-                    value={formData.location}
-                    onChange={handleChange}
-                    style={styles.formControl}
-                    required
-                  >
-                    <option value="">Select Location</option>
-                    {locations.map((loc, idx) => (
-                      <option key={idx} value={loc}>{loc}</option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Status</Form.Label>
-                  <Form.Select
-                    name="status"
-                    value={formData.status}
-                    onChange={handleChange}
-                    style={styles.formControl}
-                  >
-                    <option value="stock">In Stock</option>
-                    <option value="active">Active</option>
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-            </Row>
-
-            <Row>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Purchase Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    name="purchase_date"
-                    value={formData.purchase_date}
-                    onChange={handleChange}
-                    style={styles.formControl}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group style={{ marginBottom: '16px' }}>
-                  <Form.Label style={styles.formLabel}>Value (KES)</Form.Label>
-                  <Form.Control
-                    type="number"
-                    name="value"
-                    value={formData.value}
-                    onChange={handleChange}
-                    placeholder="0"
-                    style={styles.formControl}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-
-            <Form.Group style={{ marginBottom: '24px' }}>
-              <Form.Label style={styles.formLabel}>Warranty Expiry</Form.Label>
-              <Form.Control
-                type="date"
-                name="warranty_expiry"
-                value={formData.warranty_expiry}
-                onChange={handleChange}
-                style={styles.formControl}
-              />
-            </Form.Group>
-
-            <Alert variant="info" style={{ background: 'rgba(79, 158, 248, 0.09)', border: '1px solid rgba(79, 158, 248, 0.22)', color: '#4F9EF8', fontSize: '12px', marginBottom: '24px' }}>
-              <FiPlus style={{ marginRight: '8px' }} />
-              The asset tag will be automatically generated based on the category.
-            </Alert>
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <Button style={styles.btnSecondary} onClick={() => navigate('/')}>
-                <FiX /> Cancel
-              </Button>
-              <Button type="submit" style={styles.btnPrimary} disabled={loading}>
-                <FiSave /> {loading ? 'Saving...' : 'Save Asset'}
-              </Button>
+        <form onSubmit={handleSubmit}>
+          <div style={bodyStyle}>
+            <div style={rowStyle}>
+              <div>
+                <label style={labelStyle}>Asset Name <span style={requiredStarStyle}>*</span></label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  style={inputStyle}
+                  placeholder="e.g., Dell XPS 15"
+                  onFocus={(e) => e.target.style.borderColor = '#006847'}
+                  onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Category <span style={requiredStarStyle}>*</span></label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => setFormData({...formData, category: e.target.value})}
+                  style={selectStyle}
+                >
+                  {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
             </div>
-          </Form>
-        </Card.Body>
-      </Card>
+
+            <div style={rowStyle}>
+              <div>
+                <label style={labelStyle}>Serial Number</label>
+                <input
+                  type="text"
+                  value={formData.serial}
+                  onChange={(e) => setFormData({...formData, serial: e.target.value})}
+                  style={inputStyle}
+                  placeholder="Manufacturer serial"
+                  onFocus={(e) => e.target.style.borderColor = '#006847'}
+                  onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Brand / Make</label>
+                <input
+                  type="text"
+                  value={formData.brand}
+                  onChange={(e) => setFormData({...formData, brand: e.target.value})}
+                  style={inputStyle}
+                  placeholder="e.g., Dell, HP, Apple"
+                  onFocus={(e) => e.target.style.borderColor = '#006847'}
+                  onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+                />
+              </div>
+            </div>
+
+            <div style={rowStyle}>
+              <div>
+                <label style={labelStyle}>Model / Specs</label>
+                <input
+                  type="text"
+                  value={formData.model}
+                  onChange={(e) => setFormData({...formData, model: e.target.value})}
+                  style={inputStyle}
+                  placeholder="e.g., XPS 15 9530"
+                  onFocus={(e) => e.target.style.borderColor = '#006847'}
+                  onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Location <span style={requiredStarStyle}>*</span></label>
+                <select
+                  value={formData.location}
+                  onChange={(e) => setFormData({...formData, location: e.target.value})}
+                  style={selectStyle}
+                >
+                  {zimstatProvinces.map(l => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <div style={rowStyle}>
+              <div>
+                <label style={labelStyle}>Condition</label>
+                <select
+                  value={formData.condition}
+                  onChange={(e) => setFormData({...formData, condition: e.target.value})}
+                  style={selectStyle}
+                >
+                  <option>New</option>
+                  <option>Excellent</option>
+                  <option>Good</option>
+                  <option>Fair</option>
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>Value (USD)</label>
+                <input
+                  type="number"
+                  value={formData.value}
+                  onChange={(e) => setFormData({...formData, value: e.target.value})}
+                  style={inputStyle}
+                  placeholder="0.00"
+                  onFocus={(e) => e.target.style.borderColor = '#006847'}
+                  onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div style={footerStyle}>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              style={cancelButtonStyle}
+              onMouseEnter={(e) => e.currentTarget.style.background = '#f8f9fa'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'white'}
+            >
+              <FiX size={16} /> Cancel
+            </button>
+            <button
+              type="submit"
+              style={submitButtonStyle}
+              onMouseEnter={(e) => e.currentTarget.style.background = '#005538'}
+              onMouseLeave={(e) => e.currentTarget.style.background = '#006847'}
+            >
+              <FiSave size={16} /> Save Asset
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };

@@ -1,269 +1,76 @@
 import React, { useState } from 'react';
-import { Card, Form, Button, Row, Col, Alert } from 'react-bootstrap';
-import { FiSettings, FiBell, FiMoon, FiGlobe, FiSave, FiRefreshCw } from 'react-icons/fi';
+import { FiSettings, FiBell, FiMoon, FiGlobe, FiSave, FiRefreshCw, FiPlus } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 
 const Settings = () => {
   const [settings, setSettings] = useState({
-    theme: 'dark',
+    theme: 'light',
     notifications: true,
     emailAlerts: true,
     language: 'en',
-    dateFormat: 'DD/MM/YYYY',
-    autoRefresh: 30
+    dateFormat: 'DD/MM/YYYY'
   });
-
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setSettings(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-  };
+  const [newCategory, setNewCategory] = useState('');
+  const [categories, setCategories] = useState(['Tablet', 'Laptop', 'Furniture', 'Vehicle', 'AV Equipment', 'Appliance', 'Networking']);
 
   const handleSave = () => {
-    localStorage.setItem('userSettings', JSON.stringify(settings));
+    localStorage.setItem('zimstat_settings', JSON.stringify(settings));
     toast.success('Settings saved successfully');
   };
 
-  const handleReset = () => {
-    const defaultSettings = {
-      theme: 'dark',
-      notifications: true,
-      emailAlerts: true,
-      language: 'en',
-      dateFormat: 'DD/MM/YYYY',
-      autoRefresh: 30
-    };
-    setSettings(defaultSettings);
-    toast.info('Settings reset to default');
+  const handleAddCategory = () => {
+    if (newCategory && !categories.includes(newCategory)) {
+      setCategories([...categories, newCategory]);
+      localStorage.setItem('zimstat_categories', JSON.stringify([...categories, newCategory]));
+      toast.success(`Category "${newCategory}" added`);
+      setNewCategory('');
+    } else if (categories.includes(newCategory)) {
+      toast.warning('Category already exists');
+    } else {
+      toast.warning('Please enter a category name');
+    }
   };
 
-  const styles = {
-    pageHeader: {
-      marginBottom: '24px'
-    },
-    pageTitle: {
-      fontFamily: 'Syne, sans-serif',
-      fontSize: '24px',
-      fontWeight: 800,
-      background: 'linear-gradient(90deg, #D8EAF8 50%, #00E5A8)',
-      WebkitBackgroundClip: 'text',
-      WebkitTextFillColor: 'transparent',
-      backgroundClip: 'text',
-      margin: 0
-    },
-    pageSubtitle: {
-      color: '#6B8FAE',
-      fontSize: '12px',
-      marginTop: '3px'
-    },
-    card: {
-      background: '#0F1A2B',
-      border: '1px solid #1C2E44',
-      borderRadius: '14px',
-      marginBottom: '24px'
-    },
-    cardHeader: {
-      padding: '16px 20px',
-      borderBottom: '1px solid #1C2E44',
-      background: 'rgba(255, 255, 255, 0.012)',
-      fontFamily: 'Syne, sans-serif',
-      fontSize: '14px',
-      fontWeight: 700,
-      color: '#D8EAF8'
-    },
-    cardBody: {
-      padding: '20px'
-    },
-    formLabel: {
-      fontSize: '12px',
-      color: '#6B8FAE',
-      marginBottom: '6px',
-      fontWeight: 500
-    },
-    formControl: {
-      background: '#162234',
-      border: '1px solid #1C2E44',
-      color: '#D8EAF8',
-      borderRadius: '8px',
-      padding: '8px 12px',
-      fontSize: '13px'
-    },
-    btnPrimary: {
-      background: 'linear-gradient(135deg, #00E5A8, #00C49A)',
-      color: '#07101F',
-      border: 'none',
-      padding: '8px 20px',
-      borderRadius: '8px',
-      fontWeight: 600,
-      fontSize: '13px',
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '8px',
-      cursor: 'pointer'
-    },
-    btnSecondary: {
-      background: '#162234',
-      color: '#D8EAF8',
-      border: '1px solid #243B54',
-      padding: '8px 20px',
-      borderRadius: '8px',
-      fontSize: '13px',
-      fontWeight: 500,
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '8px',
-      cursor: 'pointer'
-    }
+  const handleReset = () => {
+    setSettings({ theme: 'light', notifications: true, emailAlerts: true, language: 'en', dateFormat: 'DD/MM/YYYY' });
+    toast.info('Settings reset to default');
   };
 
   return (
     <div>
-      <div style={styles.pageHeader}>
-        <h1 style={styles.pageTitle}>Settings</h1>
-        <p style={styles.pageSubtitle}>Manage your application preferences and account settings</p>
+      <div style={{ marginBottom: '24px' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 'bold', color: '#1E2A3A' }}>Settings</h1>
+        <p style={{ color: '#6c757d' }}>Manage application preferences and configurations</p>
       </div>
 
-      <Row>
-        <Col md={8}>
-          <Card style={styles.card}>
-            <div style={styles.cardHeader}>
-              <FiSettings style={{ marginRight: '8px' }} /> General Settings
-            </div>
-            <div style={styles.cardBody}>
-              <Form>
-                <Row>
-                  <Col md={6}>
-                    <Form.Group style={{ marginBottom: '20px' }}>
-                      <Form.Label style={styles.formLabel}>Theme</Form.Label>
-                      <Form.Select
-                        name="theme"
-                        value={settings.theme}
-                        onChange={handleChange}
-                        style={styles.formControl}
-                      >
-                        <option value="dark">Dark Theme</option>
-                        <option value="light">Light Theme (Coming Soon)</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group style={{ marginBottom: '20px' }}>
-                      <Form.Label style={styles.formLabel}>Language</Form.Label>
-                      <Form.Select
-                        name="language"
-                        value={settings.language}
-                        onChange={handleChange}
-                        style={styles.formControl}
-                      >
-                        <option value="en">English</option>
-                        <option value="sw">Swahili (Coming Soon)</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '24px' }}>
+        <div style={{ background: 'white', borderRadius: '16px', padding: '24px' }}>
+          <h3 style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}><FiSettings /> General Settings</h3>
+          <div style={{ marginBottom: '16px' }}><label>Theme</label><select value={settings.theme} onChange={(e) => setSettings({...settings, theme: e.target.value})} style={{ width: '100%', padding: '10px', marginTop: '8px', border: '1px solid #ddd', borderRadius: '8px' }}><option value="light">Light Theme</option><option value="dark">Dark Theme (Coming Soon)</option></select></div>
+          <div style={{ marginBottom: '16px' }}><label>Language</label><select value={settings.language} onChange={(e) => setSettings({...settings, language: e.target.value})} style={{ width: '100%', padding: '10px', marginTop: '8px', border: '1px solid #ddd', borderRadius: '8px' }}><option value="en">English</option><option value="sn">Shona (Coming Soon)</option><option value="nd">Ndebele (Coming Soon)</option></select></div>
+          <div style={{ marginBottom: '16px' }}><label>Date Format</label><select value={settings.dateFormat} onChange={(e) => setSettings({...settings, dateFormat: e.target.value})} style={{ width: '100%', padding: '10px', marginTop: '8px', border: '1px solid #ddd', borderRadius: '8px' }}><option value="DD/MM/YYYY">DD/MM/YYYY</option><option value="MM/DD/YYYY">MM/DD/YYYY</option><option value="YYYY-MM-DD">YYYY-MM-DD</option></select></div>
+        </div>
 
-                <Row>
-                  <Col md={6}>
-                    <Form.Group style={{ marginBottom: '20px' }}>
-                      <Form.Label style={styles.formLabel}>Date Format</Form.Label>
-                      <Form.Select
-                        name="dateFormat"
-                        value={settings.dateFormat}
-                        onChange={handleChange}
-                        style={styles.formControl}
-                      >
-                        <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                        <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                        <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group style={{ marginBottom: '20px' }}>
-                      <Form.Label style={styles.formLabel}>Auto Refresh (seconds)</Form.Label>
-                      <Form.Control
-                        type="number"
-                        name="autoRefresh"
-                        value={settings.autoRefresh}
-                        onChange={handleChange}
-                        style={styles.formControl}
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-              </Form>
-            </div>
-          </Card>
+        <div style={{ background: 'white', borderRadius: '16px', padding: '24px' }}>
+          <h3 style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}><FiBell /> Notification Settings</h3>
+          <div style={{ marginBottom: '16px' }}><input type="checkbox" checked={settings.notifications} onChange={(e) => setSettings({...settings, notifications: e.target.checked})} style={{ marginRight: '8px' }} /> Enable Desktop Notifications</div>
+          <div><input type="checkbox" checked={settings.emailAlerts} onChange={(e) => setSettings({...settings, emailAlerts: e.target.checked})} style={{ marginRight: '8px' }} /> Email Alerts for Critical Issues</div>
+        </div>
 
-          <Card style={styles.card}>
-            <div style={styles.cardHeader}>
-              <FiBell style={{ marginRight: '8px' }} /> Notification Settings
-            </div>
-            <div style={styles.cardBody}>
-              <Form>
-                <Form.Check
-                  type="switch"
-                  label="Enable Desktop Notifications"
-                  name="notifications"
-                  checked={settings.notifications}
-                  onChange={handleChange}
-                  style={{ marginBottom: '16px', color: '#D8EAF8' }}
-                />
-                <Form.Check
-                  type="switch"
-                  label="Email Alerts for Critical Issues"
-                  name="emailAlerts"
-                  checked={settings.emailAlerts}
-                  onChange={handleChange}
-                  style={{ marginBottom: '16px', color: '#D8EAF8' }}
-                />
-                <Alert variant="info" style={{ background: 'rgba(79, 158, 248, 0.09)', border: '1px solid rgba(79, 158, 248, 0.22)', color: '#4F9EF8', fontSize: '12px', marginTop: '16px' }}>
-                  <FiBell style={{ marginRight: '8px' }} />
-                  Notifications will be sent for asset assignments, transfers, and maintenance reports.
-                </Alert>
-              </Form>
-            </div>
-          </Card>
-        </Col>
+        <div style={{ background: 'white', borderRadius: '16px', padding: '24px' }}>
+          <h3 style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}><FiPlus /> Asset Categories</h3>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}><input type="text" placeholder="New category name" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} style={{ flex: 1, padding: '10px', border: '1px solid #ddd', borderRadius: '8px' }} /><button onClick={handleAddCategory} style={{ padding: '10px 20px', background: '#006847', color: 'white', border: 'none', borderRadius: '8px' }}><FiPlus /> Add</button></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>{categories.map(cat => <span key={cat} style={{ padding: '4px 12px', background: '#f8f9fa', borderRadius: '20px', fontSize: '12px' }}>{cat}</span>)}</div>
+        </div>
 
-        <Col md={4}>
-          <Card style={styles.card}>
-            <div style={styles.cardHeader}>
-              <FiGlobe style={{ marginRight: '8px' }} /> Actions
-            </div>
-            <div style={styles.cardBody}>
-              <Button style={{ ...styles.btnPrimary, width: '100%', marginBottom: '12px' }} onClick={handleSave}>
-                <FiSave /> Save Changes
-              </Button>
-              <Button style={{ ...styles.btnSecondary, width: '100%' }} onClick={handleReset}>
-                <FiRefreshCw /> Reset to Default
-              </Button>
-            </div>
-          </Card>
-
-          <Card style={styles.card}>
-            <div style={styles.cardHeader}>
-              <FiSettings style={{ marginRight: '8px' }} /> System Info
-            </div>
-            <div style={styles.cardBody}>
-              <div style={{ marginBottom: '12px' }}>
-                <div style={{ fontSize: '11px', color: '#3D5A78' }}>Version</div>
-                <div style={{ color: '#D8EAF8', fontWeight: 600 }}>Seovo AMS v2.1.0</div>
-              </div>
-              <div style={{ marginBottom: '12px' }}>
-                <div style={{ fontSize: '11px', color: '#3D5A78' }}>Last Updated</div>
-                <div style={{ color: '#D8EAF8', fontWeight: 600 }}>March 2026</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '11px', color: '#3D5A78' }}>Support</div>
-                <div style={{ color: '#00E5A8' }}>support@seovo.com</div>
-              </div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
+        <div style={{ background: 'white', borderRadius: '16px', padding: '24px' }}>
+          <h3 style={{ marginBottom: '20px' }}>System Information</h3>
+          <div><strong>Version:</strong> ZIMSTAT AMS v2.0</div>
+          <div><strong>Last Updated:</strong> March 2025</div>
+          <div><strong>Support:</strong> support@zimstat.gov.zw</div>
+          <div style={{ marginTop: '20px', display: 'flex', gap: '12px' }}><button onClick={handleSave} style={{ padding: '10px 20px', background: '#006847', color: 'white', border: 'none', borderRadius: '8px' }}><FiSave /> Save Changes</button><button onClick={handleReset} style={{ padding: '10px 20px', background: '#f8f9fa', border: '1px solid #ddd', borderRadius: '8px' }}><FiRefreshCw /> Reset Defaults</button></div>
+        </div>
+      </div>
     </div>
   );
 };

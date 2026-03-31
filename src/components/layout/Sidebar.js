@@ -3,7 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { 
   FiGrid, FiMonitor, FiHome, FiPackage, 
   FiUsers, FiRepeat, FiTool, FiFileText, FiSettings,
-  FiChevronRight, FiMenu, FiX
+  FiChevronRight, FiMenu, FiX, FiBox, FiMap,
+  FiCheckCircle
 } from 'react-icons/fi';
 
 const Sidebar = () => {
@@ -12,121 +13,82 @@ const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Handle window resize
   useEffect(() => {
     const handleResize = () => {
       const mobile = window.innerWidth <= 992;
       setIsMobile(mobile);
-      
-      // Reset mobile open state when switching to desktop
       if (!mobile) {
         setIsMobileOpen(false);
       }
     };
-    
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Close mobile sidebar when navigating
   useEffect(() => {
     if (isMobile && isMobileOpen) {
       setIsMobileOpen(false);
     }
   }, [location.pathname, isMobile]);
 
-  // Close mobile sidebar when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (isMobile && isMobileOpen) {
-        const sidebar = document.querySelector('.sidebar');
-        const toggleBtn = document.querySelector('.mobile-toggle-btn');
-        if (sidebar && !sidebar.contains(event.target) && toggleBtn && !toggleBtn.contains(event.target)) {
-          setIsMobileOpen(false);
-        }
-      }
-    };
-    
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, [isMobile, isMobileOpen]);
-
   const navItems = [
     {
-      section: 'Overview',
+      section: 'DASHBOARD',
       items: [
-        { path: '/', icon: <FiGrid size={18} />, text: 'Dashboard', badge: null },
-        { path: '/tablets', icon: <FiMonitor size={18} />, text: 'Tablets & Accessories', badge: 48 },
-        { path: '/laptops', icon: <FiMonitor size={18} />, text: 'Laptops', badge: 32 },
-        { path: '/furniture', icon: <FiHome size={18} />, text: 'Furniture', badge: null },
-        { path: '/other-assets', icon: <FiPackage size={18} />, text: 'Other Assets', badge: { count: 1, type: 'danger' } }
+        { path: '/', icon: <FiGrid size={18} />, text: 'Dashboard', badge: null }
       ]
     },
     {
-      section: 'Administration',
+      section: 'ASSETS',
+      items: [
+        { path: '/tablets', icon: <FiMonitor size={18} />, text: 'Tablets', badge: null },
+        { path: '/laptops', icon: <FiMonitor size={18} />, text: 'Laptops', badge: null },
+        { path: '/furniture', icon: <FiHome size={18} />, text: 'Furniture', badge: null },
+        { path: '/other-assets', icon: <FiPackage size={18} />, text: 'Other Assets', badge: null }
+      ]
+    },
+    {
+      section: 'TRACKING',
+      items: [
+        { path: '/asset-tracking', icon: <FiMap size={18} />, text: 'Asset Tracking', badge: null },
+        { path: '/assignments', icon: <FiUsers size={18} />, text: 'Assignments', badge: null }
+      ]
+    },
+    {
+      section: 'ADMINISTRATION',
       items: [
         { path: '/staff', icon: <FiUsers size={18} />, text: 'Staff Directory', badge: null },
-        { path: '/transfers', icon: <FiRepeat size={18} />, text: 'Transfers', badge: { count: 3, type: 'warn' } },
-        { path: '/maintenance', icon: <FiTool size={18} />, text: 'Maintenance', badge: { count: 4, type: 'danger' } },
+        { path: '/transfers', icon: <FiRepeat size={18} />, text: 'Transfers', badge: null },
+        { path: '/maintenance', icon: <FiTool size={18} />, text: 'Maintenance', badge: null },
+        { path: '/clearance', icon: <FiCheckCircle size={18} />, text: 'Clearance', badge: null },
         { path: '/reports', icon: <FiFileText size={18} />, text: 'Reports', badge: null },
+        { path: '/admin-users', icon: <FiUsers size={18} />, text: 'Admin Users', badge: null },
         { path: '/settings', icon: <FiSettings size={18} />, text: 'Settings', badge: null }
       ]
     }
   ];
 
-  const getBadgeStyle = (badge) => {
-    if (!badge) return {};
-    if (typeof badge === 'object') {
-      return {
-        background: badge.type === 'warn' ? 'rgba(255, 197, 66, 0.14)' : 
-                    badge.type === 'danger' ? 'rgba(255, 90, 101, 0.14)' :
-                    'rgba(0, 229, 168, 0.14)',
-        color: badge.type === 'warn' ? '#FFC542' : 
-               badge.type === 'danger' ? '#FF5A65' :
-               '#00E5A8'
-      };
-    }
-    return {
-      background: 'rgba(0, 229, 168, 0.14)',
-      color: '#00E5A8'
-    };
-  };
-
-  // Toggle desktop sidebar collapse
-  const toggleCollapse = () => {
-    setIsCollapsed(!isCollapsed);
-  };
-
-  // Toggle mobile sidebar open/close
-  const toggleMobile = () => {
-    setIsMobileOpen(!isMobileOpen);
-  };
-
-  // Get sidebar width based on state
-  const getSidebarWidth = () => {
-    if (isMobile) return '280px';
-    return isCollapsed ? '70px' : '260px';
-  };
-
-  // Get sidebar transform for mobile
-  const getMobileTransform = () => {
-    if (!isMobile) return 'translateX(0)';
-    return isMobileOpen ? 'translateX(0)' : 'translateX(-100%)';
-  };
-
-  // Check if text should be visible
   const showText = () => {
     if (isMobile) return true;
     return !isCollapsed;
   };
 
+  const getSidebarWidth = () => {
+    if (isMobile) return '280px';
+    return isCollapsed ? '70px' : '260px';
+  };
+
+  const getSidebarTransform = () => {
+    if (!isMobile) return 'translateX(0)';
+    return isMobileOpen ? 'translateX(0)' : 'translateX(-100%)';
+  };
+
   return (
     <>
-      {/* Mobile Toggle Button - Only visible on mobile */}
       {isMobile && (
         <button
           className="mobile-toggle-btn"
-          onClick={toggleMobile}
+          onClick={() => setIsMobileOpen(true)}
           style={{
             position: 'fixed',
             top: '12px',
@@ -134,23 +96,21 @@ const Sidebar = () => {
             width: '40px',
             height: '40px',
             borderRadius: '10px',
-            background: '#0C1829',
-            border: '1px solid #1C2E44',
-            color: '#00E5A8',
+            background: '#006847',
+            border: 'none',
+            color: 'white',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
             zIndex: 1000,
-            transition: 'all 0.2s',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
+            boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
           }}
         >
           <FiMenu size={20} />
         </button>
       )}
 
-      {/* Mobile Overlay - Only visible when mobile sidebar is open */}
       {isMobile && isMobileOpen && (
         <div
           onClick={() => setIsMobileOpen(false)}
@@ -160,34 +120,30 @@ const Sidebar = () => {
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'rgba(0,0,0,0.5)',
             zIndex: 998,
             backdropFilter: 'blur(2px)'
           }}
         />
       )}
 
-      {/* Sidebar */}
       <div
-        className="sidebar"
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
           width: getSidebarWidth(),
           height: '100vh',
-          background: '#0C1829',
-          borderRight: '1px solid #1C2E44',
+          background: '#1E2A3A',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '4px 0 24px rgba(0, 0, 0, 0.2)',
+          boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
           transition: 'width 0.3s ease, transform 0.3s ease',
-          transform: getMobileTransform(),
+          transform: getSidebarTransform(),
           zIndex: 999,
           overflow: 'hidden'
         }}
       >
-        {/* Mobile Close Button */}
         {isMobile && isMobileOpen && (
           <button
             onClick={() => setIsMobileOpen(false)}
@@ -198,9 +154,9 @@ const Sidebar = () => {
               width: '32px',
               height: '32px',
               borderRadius: '8px',
-              background: '#162234',
-              border: '1px solid #1C2E44',
-              color: '#D8EAF8',
+              background: '#2C3E50',
+              border: 'none',
+              color: 'white',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -212,138 +168,74 @@ const Sidebar = () => {
           </button>
         )}
 
-        {/* Brand Section */}
-        <div
-          style={{
-            padding: '20px 16px',
-            borderBottom: '1px solid #1C2E44',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px'
-          }}
-        >
-          <div
-            style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '10px',
-              flexShrink: 0,
-              background: 'linear-gradient(135deg, #00E5A8, #00C49A)',
+        <div style={{ padding: '24px 16px', borderBottom: '1px solid #2C3E50' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '8px',
+              background: '#FFC72C',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 0 24px rgba(0, 229, 168, 0.18)'
-            }}
-          >
-            <span style={{
-              fontFamily: 'Syne, sans-serif',
-              fontWeight: 800,
-              fontSize: '18px',
-              color: '#07101F'
-            }}>S</span>
-          </div>
-          {showText() && (
-            <div style={{ overflow: 'hidden' }}>
-              <div style={{
-                fontFamily: 'Syne, sans-serif',
-                fontSize: '13px',
-                fontWeight: 700,
-                color: '#D8EAF8',
-                whiteSpace: 'nowrap'
-              }}>Seovo Solutions</div>
-              <div style={{
-                fontSize: '9px',
-                color: '#3D5A78',
-                letterSpacing: '0.13em',
-                textTransform: 'uppercase',
-                whiteSpace: 'nowrap'
-              }}>Asset Management</div>
+              overflow: 'hidden'
+            }}>
+              <img 
+                src="/zimstat.jpg" 
+                alt="ZIMSTAT" 
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                  e.target.parentElement.innerHTML = 'Z';
+                }}
+              />
             </div>
-          )}
+            {showText() && (
+              <div>
+                <div style={{ fontWeight: 'bold', fontSize: '14px', color: 'white' }}>ZIMSTAT</div>
+                <div style={{ fontSize: '10px', color: '#FFC72C' }}>Asset Management System</div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Navigation */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            padding: '8px 0'
-          }}
-        >
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 0' }}>
           {navItems.map((section, idx) => (
             <div key={idx}>
               {showText() && (
-                <div
-                  style={{
-                    padding: '12px 16px 6px',
-                    fontSize: '10px',
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    color: '#3D5A78',
-                    fontWeight: 600
-                  }}
-                >
+                <div style={{
+                  padding: '8px 16px',
+                  fontSize: '10px',
+                  letterSpacing: '1px',
+                  color: '#FFC72C',
+                  fontWeight: 600
+                }}>
                   {section.section}
                 </div>
               )}
               {section.items.map((item, itemIdx) => {
-                const badgeStyle = getBadgeStyle(item.badge);
                 const isActive = location.pathname === item.path;
                 return (
                   <NavLink
                     key={itemIdx}
                     to={item.path}
-                    onClick={() => {
-                      if (isMobile) {
-                        setIsMobileOpen(false);
-                      }
-                    }}
+                    onClick={() => isMobile && setIsMobileOpen(false)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: showText() ? 'flex-start' : 'center',
                       gap: showText() ? '12px' : '0',
-                      padding: showText() ? '10px 16px' : '12px 0',
-                      margin: showText() ? '0' : '4px 0',
-                      color: isActive ? '#00E5A8' : '#6B8FAE',
-                      fontSize: '13px',
-                      fontWeight: isActive ? 600 : 500,
-                      borderLeft: isActive ? '3px solid #00E5A8' : '3px solid transparent',
+                      padding: showText() ? '10px 16px' : '12px',
+                      margin: '4px 8px',
+                      borderRadius: '8px',
+                      color: isActive ? '#FFC72C' : '#A0A0A0',
+                      backgroundColor: isActive ? 'rgba(255,199,44,0.1)' : 'transparent',
                       transition: 'all 0.2s',
-                      textDecoration: 'none',
-                      cursor: 'pointer',
-                      background: isActive ? 'rgba(0, 229, 168, 0.08)' : 'transparent',
-                      width: '100%'
+                      textDecoration: 'none'
                     }}
                   >
-                    <span style={{
-                      width: showText() ? '20px' : 'auto',
-                      textAlign: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
-                      {item.icon}
-                    </span>
-                    {showText() && (
-                      <>
-                        <span style={{ flex: 1, whiteSpace: 'nowrap' }}>{item.text}</span>
-                        {item.badge && (
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              padding: '2px 7px',
-                              borderRadius: '99px',
-                              ...badgeStyle
-                            }}
-                          >
-                            {typeof item.badge === 'object' ? item.badge.count : item.badge}
-                          </span>
-                        )}
-                      </>
-                    )}
+                    {item.icon}
+                    {showText() && <span style={{ fontSize: '13px' }}>{item.text}</span>}
                   </NavLink>
                 );
               })}
@@ -351,85 +243,40 @@ const Sidebar = () => {
           ))}
         </div>
 
-        {/* User Section - Always visible at bottom */}
-        <div
-          style={{
-            padding: '12px 16px',
-            borderTop: '1px solid #1C2E44',
-            background: '#0C1829',
-            marginTop: 'auto'
-          }}
-        >
-          <div
-            style={{
+        <div style={{ padding: '16px', borderTop: '1px solid #2C3E50' }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: showText() ? 'flex-start' : 'center',
+            gap: showText() ? '12px' : '0',
+            padding: '8px'
+          }}>
+            <div style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
+              background: '#FFC72C',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: showText() ? 'flex-start' : 'center',
-              gap: showText() ? '12px' : '0',
-              padding: '8px 0',
-              borderRadius: '9px'
-            }}
-          >
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                flexShrink: 0,
-                background: 'linear-gradient(135deg, #00E5A8, #4F9EF8)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '12px',
-                color: '#07101F'
-              }}
-            >
+              justifyContent: 'center',
+              fontWeight: 'bold',
+              fontSize: '14px',
+              color: '#1E2A3A'
+            }}>
               AS
             </div>
             {showText() && (
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#D8EAF8',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}
-                >
-                  Admin Seovo
-                </div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    color: '#3D5A78',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}
-                >
-                  Store Manager
-                </div>
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 500, color: 'white' }}>Admin Seovo</div>
+                <div style={{ fontSize: '11px', color: '#A0A0A0' }}>System Administrator</div>
               </div>
-            )}
-            {showText() && (
-              <FiChevronRight
-                style={{
-                  color: '#3D5A78',
-                  fontSize: '12px',
-                  flexShrink: 0
-                }}
-              />
             )}
           </div>
         </div>
 
-        {/* Desktop Toggle Button - Only visible on desktop */}
         {!isMobile && (
           <button
-            onClick={toggleCollapse}
+            onClick={() => setIsCollapsed(!isCollapsed)}
             style={{
               position: 'absolute',
               bottom: '100px',
@@ -437,91 +284,20 @@ const Sidebar = () => {
               width: '24px',
               height: '24px',
               borderRadius: '50%',
-              background: '#162234',
-              border: '1px solid #243B54',
-              color: '#D8EAF8',
+              background: '#2C3E50',
+              border: '1px solid #FFC72C',
+              color: '#FFC72C',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              transition: 'all 0.2s',
               zIndex: 10
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#1C2E44';
-              e.currentTarget.style.color = '#00E5A8';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#162234';
-              e.currentTarget.style.color = '#D8EAF8';
             }}
           >
             <FiMenu size={12} />
           </button>
         )}
       </div>
-
-      {/* Global Styles */}
-      <style dangerouslySetInnerHTML={{
-        __html: `
-          /* Nav Link Hover Effect */
-          .sidebar a:not(.active):hover {
-            background: rgba(255, 255, 255, 0.04) !important;
-            color: #D8EAF8 !important;
-            border-left-color: #243B54 !important;
-          }
-          
-          /* Main Content Margin */
-          .main-content {
-            transition: margin-left 0.3s ease;
-          }
-          
-          /* Desktop Styles */
-          @media (min-width: 993px) {
-            .main-content {
-              margin-left: 260px;
-            }
-            .main-content.sidebar-collapsed {
-              margin-left: 70px;
-            }
-          }
-          
-          /* Mobile Styles - No margin */
-          @media (max-width: 992px) {
-            .main-content {
-              margin-left: 0 !important;
-            }
-          }
-          
-          /* Mobile Toggle Button Hover */
-          .mobile-toggle-btn:hover {
-            background: #162234 !important;
-            border-color: #243B54 !important;
-          }
-          
-          .mobile-toggle-btn:active {
-            transform: scale(0.95);
-          }
-          
-          /* Scrollbar */
-          ::-webkit-scrollbar {
-            width: 4px;
-          }
-          
-          ::-webkit-scrollbar-track {
-            background: #162234;
-          }
-          
-          ::-webkit-scrollbar-thumb {
-            background: #243B54;
-            border-radius: 4px;
-          }
-          
-          ::-webkit-scrollbar-thumb:hover {
-            background: #00E5A8;
-          }
-        `
-      }} />
     </>
   );
 };

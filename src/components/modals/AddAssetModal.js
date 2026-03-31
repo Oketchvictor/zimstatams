@@ -1,468 +1,355 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form } from 'react-bootstrap';
+import React, { useState } from 'react';
+import { Modal } from 'react-bootstrap';
 import { FiPlus, FiSave, FiX } from 'react-icons/fi';
+import { toast } from 'react-toastify';
+import { useAppContext } from '../../context/AppContext';
 
-const AddAssetModal = ({ show, onHide, category = 'T', onSave }) => {
+const AddAssetModal = ({ show, onHide, onSave }) => {
+  const { addAsset, categories, zimstatProvinces } = useAppContext();
   const [formData, setFormData] = useState({
-    category: category,
     name: '',
+    category: 'Tablet',
     serial: '',
-    assetTag: '',
     brand: '',
     model: '',
-    purchaseDate: '',
+    location: 'Harare',
+    condition: 'Good',
     value: '',
-    condition: 'New',
-    location: '',
-    warrantyExpiry: '',
-    notes: ''
+    status: 'stock'
   });
-
-  const [tagCounters, setTagCounters] = useState({
-    T: 22, L: 35, F: 18, V: 3, AV: 10, AP: 8, A: 12, O: 12
-  });
-
-  const prefixes = {
-    T: 'SV-T',
-    L: 'SV-L',
-    F: 'SV-F',
-    V: 'SV-V',
-    AV: 'SV-AV',
-    AP: 'SV-AP',
-    A: 'SV-A',
-    O: 'SV-O'
-  };
-
-  const locations = [
-    'Stores Room A',
-    'Stores Room B',
-    'Board Room A',
-    'Board Room B',
-    'CEO Office',
-    'Finance Dept.',
-    'ICT / Stores',
-    'HR & Admin Office',
-    'Staff Lounge',
-    'Server Room',
-    'Parking Bay A',
-    'Parking Bay B',
-    'Field / Offsite',
-    'Ghana — Accra',
-    'Zimbabwe — Harare',
-    'USA — Washington DC'
-  ];
-
-  useEffect(() => {
-    if (show) {
-      updateAssetTag();
-    }
-  }, [formData.category, show]);
-
-  const updateAssetTag = () => {
-    const cat = formData.category;
-    if (!cat) {
-      setFormData(prev => ({ ...prev, assetTag: '' }));
-      return;
-    }
-    const next = (tagCounters[cat] || 0) + 1;
-    const newTag = (prefixes[cat] || 'SV-O') + '-' + String(next).padStart(3, '0');
-    setFormData(prev => ({ ...prev, assetTag: newTag }));
-  };
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleCategoryChange = (e) => {
-    const newCategory = e.target.value;
-    setFormData(prev => ({ ...prev, category: newCategory }));
-  };
-
-  const handleSubmit = () => {
-    if (!formData.name.trim() || !formData.location) {
-      alert('Please fill in Asset Name and Location');
+  const handleSubmit = async () => {
+    if (!formData.name || !formData.category || !formData.location) {
+      toast.warning('Please fill in all required fields');
       return;
     }
 
-    onSave({
-      ...formData,
-      tag: formData.assetTag,
-      acquired: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-      history: [{ where: formData.location, when: 'Today', by: 'Admin Kuria' }]
-    });
-
-    setFormData({
-      category: 'T',
-      name: '',
-      serial: '',
-      assetTag: '',
-      brand: '',
-      model: '',
-      purchaseDate: '',
-      value: '',
-      condition: 'New',
-      location: '',
-      warrantyExpiry: '',
-      notes: ''
-    });
+    setLoading(true);
+    
+    try {
+      const newAsset = {
+        ...formData,
+        id: Date.now(),
+        tag: `ZIM-${formData.category.substring(0,3).toUpperCase()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+        value: parseFloat(formData.value) || 0,
+        purchaseDate: new Date().toISOString().slice(0,10),
+        lat: -19.0154,
+        lng: 29.1549,
+        status: 'stock'
+      };
+      
+      addAsset(newAsset);
+      toast.success(`Asset ${newAsset.name} added successfully`);
+      if (onSave) onSave(newAsset);
+      onHide();
+      
+      setFormData({
+        name: '',
+        category: 'Tablet',
+        serial: '',
+        brand: '',
+        model: '',
+        location: 'Harare',
+        condition: 'Good',
+        value: '',
+        status: 'stock'
+      });
+    } catch (error) {
+      console.error('Error creating asset:', error);
+      toast.error('Failed to create asset');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const styles = {
-    modalWide: { maxWidth: '760px' },
-    modalHead: {
-      padding: '20px 22px 16px',
-      borderBottom: '1px solid #1C2E44',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      background: '#0C1829'
+  // Styles
+  const modalStyles = {
+    content: {
+      borderRadius: '16px',
+      overflow: 'hidden',
+      boxShadow: '0 20px 40px rgba(0,0,0,0.15)'
     },
-    modalTitle: {
-      fontFamily: 'Syne, sans-serif',
-      fontSize: '14px',
-      fontWeight: 700,
+    header: {
+      padding: '18px 24px',
+      borderBottom: '1px solid #e9ecef',
+      background: 'white',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center'
+    },
+    title: {
+      fontSize: '18px',
+      fontWeight: 'bold',
+      color: '#1E2A3A',
       display: 'flex',
       alignItems: 'center',
       gap: '8px',
-      color: '#D8EAF8'
+      margin: 0
     },
-    modalClose: {
-      background: '#162234',
-      border: '1px solid #1C2E44',
-      color: '#3D5A78',
-      width: '28px',
-      height: '28px',
-      borderRadius: '7px',
-      fontSize: '17px',
+    closeBtn: {
+      width: '32px',
+      height: '32px',
+      borderRadius: '8px',
+      background: '#f8f9fa',
+      border: '1px solid #e9ecef',
+      color: '#6c757d',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      transition: 'all 0.13s',
-      padding: 0
+      cursor: 'pointer',
+      transition: 'all 0.2s'
     },
-    modalBody: {
-      padding: '20px 22px',
-      background: '#0F1A2B',
-      maxHeight: '70vh',
+    body: {
+      padding: '24px',
+      maxHeight: '65vh',
       overflowY: 'auto'
     },
-    formRow: {
+    row: {
       display: 'grid',
       gridTemplateColumns: '1fr 1fr',
-      gap: '12px',
-      marginBottom: '14px'
+      gap: '16px',
+      marginBottom: '16px'
     },
-    formGroup: {
-      marginBottom: '14px'
-    },
-    formLabel: {
+    label: {
       display: 'block',
-      fontSize: '10px',
-      letterSpacing: '0.1em',
-      textTransform: 'uppercase',
-      color: '#3D5A78',
-      fontWeight: 700,
-      marginBottom: '5px'
+      marginBottom: '6px',
+      fontSize: '12px',
+      fontWeight: '500',
+      color: '#495057'
     },
-    formCtrl: {
+    requiredStar: {
+      color: '#dc3545',
+      marginLeft: '4px'
+    },
+    input: {
       width: '100%',
-      background: '#162234',
-      border: '1px solid #1C2E44',
-      color: '#D8EAF8',
-      borderRadius: '9px',
-      padding: '9px 12px',
-      fontSize: '13px',
+      padding: '10px 12px',
+      border: '1px solid #dee2e6',
+      borderRadius: '8px',
+      fontSize: '14px',
       outline: 'none',
-      transition: 'all 0.15s'
+      boxSizing: 'border-box',
+      transition: 'border-color 0.2s'
     },
-    assetTag: {
-      opacity: 0.6,
-      background: '#0C1829',
-      cursor: 'not-allowed'
+    select: {
+      width: '100%',
+      padding: '10px 12px',
+      border: '1px solid #dee2e6',
+      borderRadius: '8px',
+      fontSize: '14px',
+      backgroundColor: 'white',
+      cursor: 'pointer',
+      outline: 'none',
+      boxSizing: 'border-box'
     },
-    modalFoot: {
-      padding: '14px 22px',
-      borderTop: '1px solid #1C2E44',
+    footer: {
+      padding: '16px 24px',
+      borderTop: '1px solid #e9ecef',
       display: 'flex',
-      gap: '8px',
       justifyContent: 'flex-end',
-      background: 'rgba(255, 255, 255, 0.011)'
+      gap: '12px',
+      background: '#fafbfc'
     },
-    btnSecondary: {
-      background: '#162234',
-      color: '#D8EAF8',
-      border: '1px solid #243B54',
-      padding: '8px 18px',
-      borderRadius: '9px',
-      fontSize: '12.5px',
-      fontWeight: 500,
-      transition: 'all 0.15s'
+    cancelBtn: {
+      padding: '8px 20px',
+      background: 'white',
+      border: '1px solid #dee2e6',
+      borderRadius: '8px',
+      fontSize: '13px',
+      fontWeight: '500',
+      cursor: 'pointer',
+      transition: 'background 0.2s'
     },
-    btnPrimary: {
-      background: 'linear-gradient(135deg, #00E5A8, #00C49A)',
-      color: '#07101F',
+    submitBtn: {
+      padding: '8px 20px',
+      background: '#006847',
+      color: 'white',
       border: 'none',
-      padding: '8px 18px',
-      borderRadius: '9px',
-      fontWeight: 700,
-      fontSize: '12.5px',
-      display: 'inline-flex',
+      borderRadius: '8px',
+      fontSize: '13px',
+      fontWeight: '500',
+      cursor: 'pointer',
+      display: 'flex',
       alignItems: 'center',
-      gap: '7px',
-      transition: 'all 0.18s',
-      boxShadow: '0 4px 14px rgba(0, 229, 168, 0.22)'
+      gap: '6px',
+      transition: 'background 0.2s'
     }
   };
-
-  const globalStyle = document.createElement("style");
-  globalStyle.textContent = `
-    .form-ctrl:focus {
-      border-color: #00E5A8;
-      box-shadow: 0 0 0 3px rgba(0, 229, 168, 0.1);
-      background: rgba(22, 34, 52, 0.8);
-    }
-    .form-ctrl::placeholder {
-      color: #3D5A78;
-    }
-    select.form-ctrl option {
-      background: #162234;
-      color: #D8EAF8;
-    }
-    .modal-close:hover {
-      background: rgba(255, 90, 101, 0.09);
-      color: #FF5A65;
-      border-color: rgba(255, 90, 101, 0.3);
-    }
-    .btn-secondary:hover {
-      background: #1C2E44;
-      border-color: #243B54;
-      color: #D8EAF8;
-    }
-    .btn-primary-custom:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(0, 229, 168, 0.36);
-    }
-    @media (max-width: 768px) {
-      .form-row {
-        grid-template-columns: 1fr;
-        gap: 0;
-      }
-      .modal-body {
-        padding: 16px;
-      }
-    }
-  `;
-  document.head.appendChild(globalStyle);
 
   return (
     <Modal
       show={show}
       onHide={onHide}
-      size="lg"
       centered
-      className="add-asset-modal"
-      dialogClassName="modal-wide"
+      size="md"
+      dialogClassName="add-asset-modal"
+      style={{ marginLeft: 'auto', marginRight: 'auto' }}
     >
-      <Modal.Header style={styles.modalHead}>
-        <Modal.Title style={styles.modalTitle}>
-          <FiPlus style={{ color: '#00E5A8' }} /> Register New Asset
-        </Modal.Title>
-        <Button variant="link" className="modal-close" style={styles.modalClose} onClick={onHide}>
-          <FiX />
-        </Button>
-      </Modal.Header>
+      <div style={modalStyles.content}>
+        <div style={modalStyles.header}>
+          <div style={modalStyles.title}>
+            <FiPlus style={{ color: '#006847' }} /> Add New Asset
+          </div>
+          <button
+            onClick={onHide}
+            style={modalStyles.closeBtn}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = '#e9ecef';
+              e.currentTarget.style.color = '#495057';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = '#f8f9fa';
+              e.currentTarget.style.color = '#6c757d';
+            }}
+          >
+            <FiX size={16} />
+          </button>
+        </div>
 
-      <Modal.Body style={styles.modalBody}>
-        <Form>
-          <div className="form-row" style={styles.formRow}>
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Category *</Form.Label>
-              <Form.Select 
-                name="category"
-                value={formData.category}
-                onChange={handleCategoryChange}
-                className="form-ctrl"
-                style={styles.formCtrl}
-              >
-                <option value="">-- Select --</option>
-                <option value="T">Tablet / Device</option>
-                <option value="L">Laptop</option>
-                <option value="F">Furniture</option>
-                <option value="V">Vehicle</option>
-                <option value="AV">AV Equipment</option>
-                <option value="AP">Appliance</option>
-                <option value="A">Accessory</option>
-                <option value="O">Other</option>
-              </Form.Select>
-            </Form.Group>
-
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Asset Name *</Form.Label>
-              <Form.Control
+        <div style={modalStyles.body}>
+          <div style={modalStyles.row}>
+            <div>
+              <label style={modalStyles.label}>Asset Name <span style={modalStyles.requiredStar}>*</span></label>
+              <input
                 type="text"
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
-                placeholder="e.g. Dell XPS 15"
-                className="form-ctrl"
-                style={styles.formCtrl}
+                style={modalStyles.input}
+                placeholder="e.g., Dell XPS 15"
+                onFocus={(e) => e.target.style.borderColor = '#006847'}
+                onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
               />
-            </Form.Group>
+            </div>
+            <div>
+              <label style={modalStyles.label}>Category <span style={modalStyles.requiredStar}>*</span></label>
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                style={modalStyles.select}
+              >
+                {categories.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
           </div>
 
-          <div className="form-row" style={styles.formRow}>
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Serial Number</Form.Label>
-              <Form.Control
+          <div style={modalStyles.row}>
+            <div>
+              <label style={modalStyles.label}>Serial Number</label>
+              <input
                 type="text"
                 name="serial"
                 value={formData.serial}
                 onChange={handleChange}
+                style={modalStyles.input}
                 placeholder="Manufacturer serial"
-                className="form-ctrl"
-                style={styles.formCtrl}
+                onFocus={(e) => e.target.style.borderColor = '#006847'}
+                onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
               />
-            </Form.Group>
-
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Auto Asset Tag</Form.Label>
-              <Form.Control
-                type="text"
-                name="assetTag"
-                value={formData.assetTag}
-                readOnly
-                className="form-ctrl"
-                style={{ ...styles.formCtrl, ...styles.assetTag }}
-              />
-            </Form.Group>
-          </div>
-
-          <div className="form-row" style={styles.formRow}>
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Brand / Make</Form.Label>
-              <Form.Control
+            </div>
+            <div>
+              <label style={modalStyles.label}>Brand / Make</label>
+              <input
                 type="text"
                 name="brand"
                 value={formData.brand}
                 onChange={handleChange}
-                placeholder="Apple, Dell, Samsung…"
-                className="form-ctrl"
-                style={styles.formCtrl}
+                style={modalStyles.input}
+                placeholder="e.g., Dell, HP"
+                onFocus={(e) => e.target.style.borderColor = '#006847'}
+                onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
               />
-            </Form.Group>
+            </div>
+          </div>
 
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Model / Specs</Form.Label>
-              <Form.Control
+          <div style={modalStyles.row}>
+            <div>
+              <label style={modalStyles.label}>Model / Specs</label>
+              <input
                 type="text"
                 name="model"
                 value={formData.model}
                 onChange={handleChange}
-                placeholder="e.g. M3, 16GB, 512GB"
-                className="form-ctrl"
-                style={styles.formCtrl}
+                style={modalStyles.input}
+                placeholder="e.g., XPS 15 9530"
+                onFocus={(e) => e.target.style.borderColor = '#006847'}
+                onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
               />
-            </Form.Group>
+            </div>
+            <div>
+              <label style={modalStyles.label}>Location <span style={modalStyles.requiredStar}>*</span></label>
+              <select
+                name="location"
+                value={formData.location}
+                onChange={handleChange}
+                style={modalStyles.select}
+              >
+                {zimstatProvinces.map(l => <option key={l} value={l}>{l}</option>)}
+              </select>
+            </div>
           </div>
 
-          <div className="form-row" style={styles.formRow}>
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Purchase Date</Form.Label>
-              <Form.Control
-                type="date"
-                name="purchaseDate"
-                value={formData.purchaseDate}
-                onChange={handleChange}
-                className="form-ctrl"
-                style={styles.formCtrl}
-              />
-            </Form.Group>
-
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Value (KES)</Form.Label>
-              <Form.Control
-                type="number"
-                name="value"
-                value={formData.value}
-                onChange={handleChange}
-                placeholder="0"
-                className="form-ctrl"
-                style={styles.formCtrl}
-              />
-            </Form.Group>
-          </div>
-
-          <div className="form-row" style={styles.formRow}>
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Condition</Form.Label>
-              <Form.Select
+          <div style={modalStyles.row}>
+            <div>
+              <label style={modalStyles.label}>Condition</label>
+              <select
                 name="condition"
                 value={formData.condition}
                 onChange={handleChange}
-                className="form-ctrl"
-                style={styles.formCtrl}
+                style={modalStyles.select}
               >
                 <option>New</option>
                 <option>Excellent</option>
                 <option>Good</option>
                 <option>Fair</option>
-              </Form.Select>
-            </Form.Group>
-
-            <Form.Group style={styles.formGroup}>
-              <Form.Label style={styles.formLabel}>Initial Location *</Form.Label>
-              <Form.Select
-                name="location"
-                value={formData.location}
+              </select>
+            </div>
+            <div>
+              <label style={modalStyles.label}>Value (USD)</label>
+              <input
+                type="number"
+                name="value"
+                value={formData.value}
                 onChange={handleChange}
-                className="form-ctrl"
-                style={styles.formCtrl}
-              >
-                <option value="">-- Select --</option>
-                {locations.map((loc, idx) => (
-                  <option key={idx} value={loc}>{loc}</option>
-                ))}
-              </Form.Select>
-            </Form.Group>
+                style={modalStyles.input}
+                placeholder="0.00"
+                onFocus={(e) => e.target.style.borderColor = '#006847'}
+                onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+              />
+            </div>
           </div>
+        </div>
 
-          <Form.Group style={styles.formGroup}>
-            <Form.Label style={styles.formLabel}>Warranty Expiry</Form.Label>
-            <Form.Control
-              type="date"
-              name="warrantyExpiry"
-              value={formData.warrantyExpiry}
-              onChange={handleChange}
-              className="form-ctrl"
-              style={styles.formCtrl}
-            />
-          </Form.Group>
-
-          <Form.Group style={styles.formGroup}>
-            <Form.Label style={styles.formLabel}>Notes</Form.Label>
-            <Form.Control
-              as="textarea"
-              rows={2}
-              name="notes"
-              value={formData.notes}
-              onChange={handleChange}
-              placeholder="Additional remarks…"
-              className="form-ctrl"
-              style={styles.formCtrl}
-            />
-          </Form.Group>
-        </Form>
-      </Modal.Body>
-
-      <Modal.Footer style={styles.modalFoot}>
-        <Button variant="secondary" style={styles.btnSecondary} onClick={onHide}>
-          Cancel
-        </Button>
-        <Button variant="primary" className="btn-primary-custom" style={styles.btnPrimary} onClick={handleSubmit}>
-          <FiSave /> Save Asset
-        </Button>
-      </Modal.Footer>
+        <div style={modalStyles.footer}>
+          <button
+            onClick={onHide}
+            style={modalStyles.cancelBtn}
+            onMouseEnter={(e) => e.currentTarget.style.background = '#f8f9fa'}
+            onMouseLeave={(e) => e.currentTarget.style.background = 'white'}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            style={{
+              ...modalStyles.submitBtn,
+              opacity: loading ? 0.7 : 1
+            }}
+            onMouseEnter={(e) => !loading && (e.currentTarget.style.background = '#005538')}
+            onMouseLeave={(e) => !loading && (e.currentTarget.style.background = '#006847')}
+          >
+            <FiSave size={14} /> {loading ? 'Saving...' : 'Save Asset'}
+          </button>
+        </div>
+      </div>
     </Modal>
   );
 };

@@ -1,230 +1,201 @@
 import React, { useState } from 'react';
-import { Container, Row, Col, Card, Table, Form, Button, Badge } from 'react-bootstrap';
-import { FiTool, FiDownload, FiEye, FiCheckCircle, FiClock, FiAlertCircle } from 'react-icons/fi';
+import { useAppContext } from '../context/AppContext';
+import { 
+  FiTool, FiSearch, FiDownload, FiPlus, FiEye, 
+  FiCheckCircle, FiAlertCircle, FiClock, FiX,
+  FiFlag, FiEdit, FiTrash2, FiSave
+} from 'react-icons/fi';
 import { toast } from 'react-toastify';
+import { saveAs } from 'file-saver';
 
 const Maintenance = () => {
+  const { maintenance, assets, addMaintenance, updateAsset } = useAppContext();
   const [searchQuery, setSearchQuery] = useState('');
-  
-  const [reports] = useState([
-    {
-      id: 1,
-      assetTag: 'SV-T-005',
-      assetName: 'iPad Mini 6th Gen',
-      issueType: 'Screen Damage',
-      severity: 'High',
-      status: 'in_progress',
-      reportedBy: 'Admin Kuria',
-      reportedDate: '2026-03-10',
-      description: 'Cracked screen after accidental drop'
-    },
-    {
-      id: 2,
-      assetTag: 'SV-L-006',
-      assetName: 'HP EliteBook 650 G9',
-      issueType: 'Hardware Fault',
-      severity: 'Critical',
-      status: 'pending',
-      reportedBy: 'James Otieno',
-      reportedDate: '2026-03-12',
-      description: 'Motherboard failure, won\'t boot'
-    },
-    {
-      id: 3,
-      assetTag: 'SV-AP-004',
-      assetName: 'Water Dispenser',
-      issueType: 'Routine Maintenance',
-      severity: 'Low',
-      status: 'completed',
-      reportedBy: 'Admin Kuria',
-      reportedDate: '2026-03-08',
-      description: 'Filter replacement required'
-    }
-  ]);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState(null);
+  const [reportData, setReportData] = useState({
+    assetId: '',
+    issueType: 'Hardware Fault',
+    description: '',
+    severity: 'Medium'
+  });
 
-  const getSeverityBadge = (severity) => {
+  const issueTypes = ['Hardware Fault', 'Screen Damage', 'Battery Problem', 'Software Issue', 'Routine Maintenance', 'Other'];
+  const severityLevels = ['Low', 'Medium', 'High', 'Critical'];
+
+  const filteredMaintenance = maintenance.filter(m => {
+    const asset = assets.find(a => a.id === m.assetId);
+    return (asset?.tag?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            asset?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            m.issueType.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            m.status.toLowerCase().includes(searchQuery.toLowerCase()));
+  });
+
+  const getSeverityColor = (severity) => {
     const colors = {
-      Low: { bg: 'rgba(0, 229, 168, 0.12)', color: '#00E5A8' },
-      Medium: { bg: 'rgba(79, 158, 248, 0.12)', color: '#4F9EF8' },
-      High: { bg: 'rgba(255, 197, 66, 0.12)', color: '#FFC542' },
-      Critical: { bg: 'rgba(255, 90, 101, 0.12)', color: '#FF5A65' }
+      'Low': '#2e7d32',
+      'Medium': '#ed6c02',
+      'High': '#d32f2f',
+      'Critical': '#c2185b'
     };
-    const c = colors[severity] || colors.Low;
-    return (
-      <span style={{
-        display: 'inline-block',
-        padding: '3px 9px',
-        borderRadius: '99px',
-        fontSize: '10.5px',
-        fontWeight: 700,
-        background: c.bg,
-        color: c.color
-      }}>
-        {severity}
-      </span>
-    );
+    return colors[severity] || '#6c757d';
   };
 
-  const getStatusBadge = (status) => {
-    const statuses = {
-      pending: { bg: 'rgba(255, 197, 66, 0.12)', color: '#FFC542', text: 'Pending' },
-      in_progress: { bg: 'rgba(79, 158, 248, 0.12)', color: '#4F9EF8', text: 'In Progress' },
-      completed: { bg: 'rgba(0, 229, 168, 0.12)', color: '#00E5A8', text: 'Completed' }
+  const getStatusColor = (status) => {
+    const colors = {
+      'pending': '#ed6c02',
+      'in_progress': '#006847',
+      'completed': '#2e7d32'
     };
-    const s = statuses[status] || statuses.pending;
-    return (
-      <span style={{
-        display: 'inline-block',
-        padding: '3px 9px',
-        borderRadius: '99px',
-        fontSize: '10.5px',
-        fontWeight: 700,
-        background: s.bg,
-        color: s.color
-      }}>
-        {s.text}
-      </span>
-    );
+    return colors[status] || '#6c757d';
   };
+
+  const handleReport = () => {
+    if (!reportData.assetId || !reportData.description) {
+      toast.warning('Please fill in all required fields');
+      return;
+    }
+    addMaintenance(reportData);
+    toast.success('Maintenance report submitted');
+    setShowReportModal(false);
+    setReportData({ assetId: '', issueType: 'Hardware Fault', description: '', severity: 'Medium' });
+  };
+
+  const exportMaintenanceReport = () => {
+    const reportHtml = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="UTF-8"><title>Maintenance Report</title>
+      <style>
+        body { font-family: 'Inter', sans-serif; margin: 40px; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #006847; }
+        .title { color: #006847; font-size: 24px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        th { background: #006847; color: white; }
+        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #999; }
+      </style>
+      </head>
+      <body>
+        <div class="header"><div class="title">Maintenance History Report</div><div>Total Reports: ${maintenance.length}</div><div>Generated: ${new Date().toLocaleString()}</div></div>
+        <table><thead>60q<th>Asset Tag</th><th>Asset Name</th><th>Issue Type</th><th>Severity</th><th>Status</th><th>Reported Date</th><th>Description</th>60</thead>
+        <tbody>${maintenance.map(m => {
+          const asset = assets.find(a => a.id === m.assetId);
+          return `<tr><td>${asset?.tag || 'N/A'}</td><td>${asset?.name || 'N/A'}</td><td>${m.issueType}</td><td>${m.severity}</td><td>${m.status}</td><td>${new Date(m.reportedDate).toLocaleDateString()}</td><td>${m.description}</td></tr>`;
+        }).join('')}</tbody>
+      60
+        <div class="footer">ZIMSTAT Asset Management System</div>
+      </body>
+      </html>
+    `;
+    const blob = new Blob([reportHtml], { type: 'text/html' });
+    saveAs(blob, `Maintenance_Report_${new Date().toISOString().slice(0,10)}.html`);
+    toast.success('Maintenance report exported');
+  };
+
+  const stats = {
+    total: maintenance.length,
+    pending: maintenance.filter(m => m.status === 'pending').length,
+    inProgress: maintenance.filter(m => m.status === 'in_progress').length,
+    completed: maintenance.filter(m => m.status === 'completed').length
+  };
+
+  const StatCard = ({ icon: Icon, value, label, color }) => (
+    <div style={{ background: 'white', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', borderLeft: `4px solid ${color}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div><div style={{ fontSize: '28px', fontWeight: 'bold', color: '#1E2A3A' }}>{value}</div><div style={{ fontSize: '12px', color: '#6c757d' }}>{label}</div></div>
+        <div style={{ background: `${color}10`, padding: '10px', borderRadius: '10px', color: color }}><Icon size={24} /></div>
+      </div>
+    </div>
+  );
 
   return (
-    <div>
-      <div style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        marginBottom: '24px',
-        flexWrap: 'wrap',
-        gap: '12px'
-      }}>
-        <div>
-          <h1 style={{
-            fontFamily: 'Syne, sans-serif',
-            fontSize: '24px',
-            fontWeight: 800,
-            background: 'linear-gradient(90deg, #D8EAF8 50%, #00E5A8)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            margin: 0
-          }}>Maintenance Reports</h1>
-          <p style={{ color: '#6B8FAE', fontSize: '12px', marginTop: '3px' }}>Track and manage asset maintenance requests</p>
-        </div>
-        <div style={{ display: 'flex', gap: '7px' }}>
-          <button style={{
-            background: '#162234',
-            color: '#D8EAF8',
-            border: '1px solid #243B54',
-            padding: '8px 18px',
-            borderRadius: '9px',
-            fontSize: '12.5px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            cursor: 'pointer'
-          }} onClick={() => toast.info('Exporting maintenance reports...')}>
-            <FiDownload /> Export
-          </button>
-          <button style={{
-            background: 'linear-gradient(135deg, #00E5A8, #00C49A)',
-            color: '#07101F',
-            border: 'none',
-            padding: '8px 18px',
-            borderRadius: '9px',
-            fontWeight: 700,
-            fontSize: '12.5px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            cursor: 'pointer'
-          }} onClick={() => toast.info('New maintenance report form coming soon')}>
-            <FiTool /> New Report
-          </button>
+    <div style={{ animation: 'fadeInUp 0.5s ease' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+        <div><h1 style={{ fontSize: '28px', fontWeight: 'bold', color: '#1E2A3A' }}>Maintenance Reports</h1><p style={{ color: '#6c757d' }}>Track and manage asset maintenance requests</p></div>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button onClick={exportMaintenanceReport} style={{ background: 'white', border: '1px solid #e9ecef', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer' }}><FiDownload /> Export</button>
+          <button onClick={() => setShowReportModal(true)} style={{ background: '#006847', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer' }}><FiPlus /> New Report</button>
         </div>
       </div>
 
-      <Card style={{
-        background: '#0F1A2B',
-        border: '1px solid #1C2E44',
-        borderRadius: '14px',
-        overflow: 'hidden'
-      }}>
-        <Card.Header style={{
-          padding: '13px 18px',
-          borderBottom: '1px solid #1C2E44',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px',
-          background: 'rgba(255, 255, 255, 0.012)'
-        }}>
-          <div style={{
-            fontFamily: 'Syne, sans-serif',
-            fontSize: '13px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '7px',
-            color: '#D8EAF8'
-          }}>
-            <FiTool /> Maintenance Queue
-          </div>
-          <div>
-            <input
-              type="text"
-              placeholder="Search by asset..."
-              style={{
-                background: '#162234',
-                border: '1px solid #1C2E44',
-                color: '#D8EAF8',
-                borderRadius: '9px',
-                padding: '7px 30px 7px 11px',
-                fontSize: '12px',
-                outline: 'none',
-                width: '200px'
-              }}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </Card.Header>
-        <Card.Body style={{ padding: 0 }}>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Asset Tag</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Asset Name</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Issue Type</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Severity</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Status</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Reported By</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Date</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '10px', color: '#3D5A78', borderBottom: '1px solid #1C2E44' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reports.map(report => (
-                  <tr key={report.id} style={{ borderBottom: '1px solid rgba(28, 46, 68, 0.6)' }}>
-                    <td style={{ padding: '11px 14px', fontFamily: 'DM Mono, monospace', fontSize: '11.5px', color: '#4F9EF8' }}>{report.assetTag}</td>
-                    <td style={{ padding: '11px 14px' }}>{report.assetName}</td>
-                    <td style={{ padding: '11px 14px' }}>{report.issueType}</td>
-                    <td style={{ padding: '11px 14px' }}>{getSeverityBadge(report.severity)}</td>
-                    <td style={{ padding: '11px 14px' }}>{getStatusBadge(report.status)}</td>
-                    <td style={{ padding: '11px 14px' }}>{report.reportedBy}</td>
-                    <td style={{ padding: '11px 14px' }}>{report.reportedDate}</td>
-                    <td style={{ padding: '11px 14px' }}>
-                      <button style={{ background: 'none', border: 'none', color: '#3D5A78', cursor: 'pointer' }} title="View Details">
-                        <FiEye />
-                      </button>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+        <StatCard icon={FiTool} value={stats.total} label="Total Reports" color="#006847" />
+        <StatCard icon={FiClock} value={stats.pending} label="Pending" color="#ed6c02" />
+        <StatCard icon={FiFlag} value={stats.inProgress} label="In Progress" color="#006847" />
+        <StatCard icon={FiCheckCircle} value={stats.completed} label="Completed" color="#2e7d32" />
+      </div>
+
+      <div style={{ background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '24px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <FiSearch size={20} style={{ color: '#6c757d' }} />
+          <input type="text" placeholder="Search by asset tag, name, or issue type..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, padding: '10px', border: 'none', outline: 'none', fontSize: '14px' }} />
+        </div>
+      </div>
+
+      <div style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: '#f8f9fa', borderBottom: '1px solid #e9ecef' }}>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Asset Tag</th>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Asset Name</th>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Issue Type</th>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Severity</th>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Status</th>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Reported Date</th>
+                <th style={{ padding: '16px', textAlign: 'left', color: '#6c757d', fontSize: '12px' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredMaintenance.map((report, idx) => {
+                const asset = assets.find(a => a.id === report.assetId);
+                return (
+                  <tr key={report.id} style={{ borderBottom: idx < filteredMaintenance.length - 1 ? '1px solid #e9ecef' : 'none' }}>
+                    <td style={{ padding: '16px' }}><code>{asset?.tag || 'N/A'}</code></td>
+                    <td style={{ padding: '16px' }}>{asset?.name || 'N/A'}</td>
+                    <td style={{ padding: '16px' }}>{report.issueType}</td>
+                    <td style={{ padding: '16px' }}><span style={{ color: getSeverityColor(report.severity), fontWeight: 500 }}>{report.severity}</span></td>
+                    <td style={{ padding: '16px' }}><span style={{ color: getStatusColor(report.status), fontWeight: 500 }}>{report.status.replace('_', ' ').toUpperCase()}</span></td>
+                    <td style={{ padding: '16px' }}>{new Date(report.reportedDate).toLocaleDateString()}</td>
+                    <td style={{ padding: '16px' }}>
+                      <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#006847' }}><FiEye size={16} /></button>
                     </td>
                   </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {filteredMaintenance.length === 0 && <div style={{ textAlign: 'center', padding: '40px', color: '#6c757d' }}>No maintenance reports found</div>}
+      </div>
+
+      {showReportModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={() => setShowReportModal(false)}>
+          <div style={{ background: 'white', borderRadius: '16px', padding: '24px', width: '90%', maxWidth: '500px' }} onClick={e => e.stopPropagation()}>
+            <h3>New Maintenance Report</h3>
+            <div style={{ marginTop: '20px' }}>
+              <select value={reportData.assetId} onChange={(e) => setReportData({...reportData, assetId: parseInt(e.target.value)})} style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px', marginBottom: '12px' }}>
+                <option value="">Select Asset</option>
+                {assets.filter(a => a.status !== 'repair').map(asset => <option key={asset.id} value={asset.id}>{asset.tag} - {asset.name}</option>)}
+              </select>
+              <select value={reportData.issueType} onChange={(e) => setReportData({...reportData, issueType: e.target.value})} style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px', marginBottom: '12px' }}>
+                {issueTypes.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <textarea value={reportData.description} onChange={(e) => setReportData({...reportData, description: e.target.value})} placeholder="Description of the issue..." style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '8px', minHeight: '100px', marginBottom: '12px' }} />
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+                {severityLevels.map(level => (
+                  <button key={level} onClick={() => setReportData({...reportData, severity: level})} style={{ padding: '6px 12px', borderRadius: '20px', border: '1px solid #ddd', background: reportData.severity === level ? '#006847' : 'white', color: reportData.severity === level ? 'white' : '#1E2A3A', cursor: 'pointer' }}>{level}</button>
                 ))}
-              </tbody>
-            </table>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                <button onClick={() => setShowReportModal(false)} style={{ padding: '10px 20px', background: '#f8f9fa', border: '1px solid #ddd', borderRadius: '8px', cursor: 'pointer' }}>Cancel</button>
+                <button onClick={handleReport} style={{ padding: '10px 20px', background: '#006847', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}><FiSave /> Submit Report</button>
+              </div>
+            </div>
           </div>
-        </Card.Body>
-      </Card>
+        </div>
+      )}
     </div>
   );
 };
